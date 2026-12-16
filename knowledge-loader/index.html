@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knowledge Loader · นำเข้า Knowledge สู่ Dify</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;500;600&display=swap">
+<style>
+:root{--ink:#14213D;--bg:#F7F8F5;--teal:#0F766E;--teal2:#0B5A54;--warm:#B45309;--line:#E2E5DF;--mut:#5B6472;--ok-bg:#E6F4F1;--ok:#0F5F58;--wa-bg:#FEF3E2;--wa:#92400E;--er-bg:#FDECEC;--er:#B42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Sarabun,system-ui,sans-serif}
+h1,h2,h3{font-family:Prompt,Sarabun,sans-serif;font-weight:600;margin:0}h1{font-size:26px}h2{font-size:18px}
+a{color:var(--teal)}button,input,select,textarea{font:inherit;color:inherit}
+.wrap{display:flex;flex-wrap:wrap;min-height:100vh}
+nav{flex:1 1 220px;max-width:250px;background:var(--ink);color:#F7F8F5;padding:24px 14px;display:flex;flex-direction:column;gap:6px}
+nav .brand{font-family:Prompt;font-size:18px;padding:0 10px 18px}nav .brand small{display:block;font-family:Sarabun;font-size:13px;color:#B8C0CF;font-weight:400}
+nav button{all:unset;cursor:pointer;color:#D5DAE3;padding:11px 12px;border-radius:8px}nav button[aria-current=page]{background:#22325A;color:#fff;font-weight:600}
+nav button:focus-visible{outline:2px solid #7dd3c7}
+nav .conn{margin-top:auto;font-size:13px;color:#B8C0CF;padding:10px 12px;display:flex;gap:8px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:#9CA3AF;display:inline-block}.dot.on{background:#34D399}.dot.bad{background:#F87171}
+main{flex:999 1 560px;min-width:0;padding:28px 36px;display:flex;flex-direction:column;gap:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.between{justify-content:space-between}.col{display:flex;flex-direction:column;gap:6px}
+.btn{border:0;background:var(--teal);color:#fff;padding:11px 18px;border-radius:8px;font-weight:600;cursor:pointer}.btn:hover{background:var(--teal2)}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid #CDD2CA;font-weight:500}.btn.dark{background:var(--ink)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.lnk{border:0;background:none;color:var(--teal);cursor:pointer;padding:2px 0;font-weight:500}
+input[type=text],input[type=password],input[type=url],select,textarea{border:1px solid #CDD2CA;border-radius:8px;padding:10px 12px;background:#fff;width:100%}
+label.f{font-weight:600;font-size:14px}.hint{font-size:13px;color:var(--mut)}
+.grid4{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.kb{all:unset;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}.kb[aria-pressed=true]{border:2px solid var(--teal);padding:13px 15px}
+.kb .n{font-family:Prompt;font-size:16px;margin:2px 0 6px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font-weight:600;color:var(--mut);background:var(--bg);padding:10px 12px}td{padding:11px 12px;border-top:1px solid #EEF0EC;vertical-align:top}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.pill{display:inline-block;border-radius:99px;padding:3px 10px;font-weight:600;font-size:12.5px;white-space:nowrap}
+.p-ok{background:var(--ok-bg);color:var(--ok)}.p-wa{background:var(--wa-bg);color:var(--wa)}.p-er{background:var(--er-bg);color:var(--er)}.p-off{background:#EEF0EC;color:#4A5260}
+.note{border-radius:10px;padding:12px 14px;font-size:14px}.note.wa{background:var(--wa-bg);color:#7A3A0C}.note.er{background:var(--er-bg);color:#7A1C12}.note.ok{background:var(--ok-bg);color:var(--ok)}
+.tabs{display:flex;gap:4px;background:#F1F3EF;border-radius:10px;padding:4px;align-self:flex-start}.tabs button{border:0;background:none;padding:9px 16px;border-radius:8px;cursor:pointer;color:#4A5260}.tabs button[aria-selected=true]{background:#fff;font-weight:600;color:var(--ink);box-shadow:0 1px 2px rgba(20,33,61,.12)}
+.drop{border:2px dashed #A9B0A6;border-radius:12px;padding:28px;text-align:center;background:#FAFBF9;cursor:pointer}.drop.over{border-color:var(--teal);background:var(--ok-bg)}
+.chunk{flex-shrink:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto}
+.chunk .m{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:4px;white-space:normal}
+.two{display:flex;flex-wrap:wrap;gap:18px;align-items:stretch}.two>*{flex:1 1 420px;min-width:0}
+.bar{height:8px;background:#EEF0EC;border-radius:99px;overflow:hidden;flex:1 1 160px}.bar>div{height:100%;background:var(--teal)}
+.sr{position:absolute;left:-9999px}.hide{display:none!important}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="เมนูหลัก">
+  <div class="brand">Knowledge Loader<small>นำเข้า Knowledge สู่ Dify</small></div>
+  <button data-go="lib">คลัง Knowledge</button>
+  <button data-go="imp">นำเข้าเอกสาร</button>
+  <button data-go="hist">ประวัติการนำเข้า</button>
+  <button data-go="set">ตั้งค่าการเชื่อม Dify</button>
+  <div class="conn"><span class="dot" id="cdot"></span><span id="ctext">ยังไม่ได้เชื่อม</span></div>
+</nav>
+<main>
+
+<!-- ===== คลัง ===== -->
+<section id="v-lib" class="col" style="gap:20px">
+  <div class="row between"><div><h1>คลัง Knowledge</h1><p class="hint" style="margin:4px 0 0">1 ไฟล์ต้นทาง = 1 เอกสารใน Dify นำไฟล์ชื่อเดิมเข้ามาอีกครั้ง ระบบจะอัปเดตทับให้</p></div>
+  <div class="row"><button class="btn sec" id="newKb">+ สร้าง Knowledge ใหม่</button><button class="btn" data-go="imp">นำเข้าเอกสาร</button></div></div>
+  <div class="grid4" id="kbs"></div>
+  <div class="card" id="docsCard" style="padding:0">
+    <div class="row between" style="padding:14px 18px;border-bottom:1px solid var(--line)">
+      <h2 id="docsTitle">เลือก Knowledge</h2>
+      <div class="row"><label class="sr" for="dq">ค้นหาเอกสาร</label><input type="text" id="dq" placeholder="ค้นหาชื่อเอกสาร" style="width:220px">
+      <label class="sr" for="dst">สถานะ</label><select id="dst" style="width:auto"><option value="">สถานะ: ทั้งหมด</option><option value="completed">พร้อมใช้</option><option value="processing">กำลังประมวลผล</option><option value="error">ผิดพลาด</option><option value="off">ปิดใช้งาน</option></select>
+      <button class="btn sec" id="reload">รีเฟรช</button></div>
+    </div>
+    <div class="tbl" style="border:0;border-radius:0"><table><thead><tr><th>ชื่อเอกสาร</th><th style="text-align:right">ชิ้น</th><th style="text-align:right">คำ</th><th>สถานะ</th><th>อัปเดต</th><th style="text-align:right">จัดการ</th></tr></thead><tbody id="docs"></tbody></table></div>
+    <div class="hint" id="docsFoot" style="padding:10px 18px;border-top:1px solid #EEF0EC">ไม่มีปุ่มลบ เพื่อไม่ให้กระทบ flow อื่น ใช้ปิดใช้งานแทน</div>
+  </div>
+</section>
+
+<!-- ===== นำเข้า ===== -->
+<section id="v-imp" class="col hide" style="gap:20px">
+  <h1>นำเข้าเอกสาร</h1>
+  <div class="two">
+    <div class="card col" style="gap:16px">
+      <div class="tabs" role="tablist" aria-label="แหล่งข้อมูล">
+        <button role="tab" aria-selected="true" data-src="file">อัปโหลดไฟล์</button>
+        <button role="tab" aria-selected="false" data-src="url">จากลิงก์เว็บ</button>
+        <button role="tab" aria-selected="false" data-src="paste">วางข้อความ</button>
+      </div>
+      <div id="s-file" class="col">
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="เลือกไฟล์">
+          <div style="font-family:Prompt;font-size:17px">ลากไฟล์มาวาง หรือกดเพื่อเลือก</div>
+          <div class="hint">รองรับ .md และ .txt ได้ทีละหลายไฟล์ (ไฟล์ PDF/Word ให้แปลงเป็น Markdown ก่อน)</div>
+        </div>
+        <input type="file" id="fin" multiple accept=".md,.txt,.markdown,text/plain,text/markdown" class="sr">
+      </div>
+      <div id="s-url" class="col hide">
+        <label class="f" for="urls">ลิงก์หน้าเว็บ (บรรทัดละ 1 ลิงก์)</label>
+        <textarea id="urls" rows="5" placeholder="https://www.fda.moph.go.th/..."></textarea>
+        <div class="hint" id="urlHint">ต้องตั้งค่า "บริการแปลงเว็บเป็น Markdown" ในหน้าตั้งค่าก่อน</div>
+        <button class="btn sec" id="fetchUrls" style="align-self:flex-start">อ่านเนื้อหาจากลิงก์</button>
+      </div>
+      <div id="s-paste" class="col hide">
+        <label class="f" for="pname">ชื่อเอกสาร</label><input type="text" id="pname" placeholder="เช่น คู่มือการจดแจ้งเครื่องสำอาง">
+        <label class="f" for="ptext">เนื้อหา (Markdown หรือข้อความ)</label><textarea id="ptext" rows="8"></textarea>
+        <button class="btn sec" id="addPaste" style="align-self:flex-start">เพิ่มเข้ารายการ</button>
+      </div>
+    </div>
+    <div class="card col" style="gap:14px;flex:1 1 300px">
+      <h2>ส่งเข้า Knowledge ไหน</h2>
+      <div class="col"><label class="f" for="tkb">Knowledge ปลายทาง</label><select id="tkb"></select></div>
+      <div class="col"><label class="f" for="tmode">รูปแบบการแบ่ง</label>
+        <select id="tmode"><option value="auto">ให้ระบบเลือกเอง (แนะนำ)</option><option value="general">ทั่วไป แบ่งตามหัวข้อ</option><option value="list">บัญชีรายการ 1 แถวต่อชิ้น</option><option value="seq">รายการ "ลำดับ N —" 1 ลำดับต่อชิ้น</option><option value="qa">ถาม-ตอบ 1 คำถามต่อชิ้น</option></select>
+        <div class="hint">บัญชีสารห้ามใช้ บัญชีส่วนประกอบ ตารางยาว ควรเป็นแบบ 1 แถวต่อชิ้น เพื่อให้ค้นเจอทุกรายการ</div></div>
+      <div class="note wa">ถ้าชื่อเอกสารซ้ำกับที่มีอยู่ ระบบจะ<b>อัปเดตทับเอกสารเดิม</b> ไม่สร้างซ้ำ</div>
+    </div>
+  </div>
+
+  <div class="card col" id="queueCard" style="gap:14px">
+    <div class="row between"><h2>ตรวจก่อนส่ง <span class="hint" id="qcount"></span></h2>
+      <div class="row"><button class="btn sec" id="clearQ">ล้างรายการ</button><button class="btn" id="send" disabled>ส่งเข้า Dify</button></div></div>
+    <div id="queue" class="col" style="gap:10px"><p class="hint">ยังไม่มีเอกสาร เลือกไฟล์หรือวางข้อความด้านบน</p></div>
+  </div>
+  <div class="card col hide" id="detail" style="gap:12px">
+    <div class="row between"><h2 id="dTitle"></h2><button class="btn sec" id="dClose">ปิด</button></div>
+    <div class="two">
+      <div class="col"><label class="f" for="dText">Markdown (แก้ไขได้)</label><textarea id="dText" class="mono" rows="22"></textarea><button class="btn sec" id="dApply" style="align-self:flex-start">แบ่งชิ้นใหม่จากข้อความนี้</button></div>
+      <div class="col"><div class="f" id="dInfo"></div><div id="dChunks" class="col" style="gap:8px;max-height:560px;overflow:auto"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ประวัติ / ทดสอบ ===== -->
+<section id="v-hist" class="col hide" style="gap:20px">
+  <h1>ประวัติการนำเข้า และทดสอบค้นหา</h1>
+  <div class="card col" style="gap:10px"><h2>รอบนี้</h2><div id="hist" class="col" style="gap:10px"><p class="hint">ยังไม่มีการส่ง</p></div></div>
+  <div class="card col" style="gap:12px">
+    <div><h2>ทดสอบค้นหา</h2><p class="hint" style="margin:4px 0 0">พิมพ์คำถามแบบที่ประชาชนถาม ดูว่า Knowledge ส่งชิ้นไหนกลับมา</p></div>
+    <div class="row"><label class="sr" for="hkb">Knowledge</label><select id="hkb" style="flex:1 1 240px"></select>
+    <label class="sr" for="hq">คำถาม</label><input type="text" id="hq" placeholder="เช่น ปรอทใช้ในเครื่องสำอางได้ไหม" style="flex:3 1 320px"><button class="btn dark" id="hgo">ทดสอบ</button></div>
+    <ol id="hres" class="col" style="list-style:none;margin:0;padding:0;gap:8px"></ol>
+  </div>
+</section>
+
+<!-- ===== ตั้งค่า ===== -->
+<section id="v-set" class="col hide" style="gap:20px;max-width:760px">
+  <h1>ตั้งค่าการเชื่อม Dify</h1>
+  <div class="card col" style="gap:14px">
+    <div class="col"><label class="f" for="cBase">ที่อยู่ API ของ Dify</label><input type="url" id="cBase" placeholder="https://dify-fda2.fda.moph.go.th/v1"><div class="hint">ลงท้ายด้วย /v1</div></div>
+    <div class="col"><label class="f" for="cKey">API Key ของ Knowledge</label><input type="password" id="cKey" placeholder="dataset-..." autocomplete="off"><div class="hint">สร้างใน Dify: Knowledge › API › API Key เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น</div></div>
+    <div class="col"><label class="f" for="cFilter">แสดงเฉพาะ Knowledge ที่ชื่อมีคำว่า</label><input type="text" id="cFilter" placeholder="v2"><div class="hint">กันไม่ให้แก้ชุดเดิมที่ flow อื่นใช้ ใส่หลายคำคั่นด้วย , ได้</div></div>
+    <div class="col"><label class="f" for="cConv">บริการแปลงเว็บเป็น Markdown (ไม่บังคับ)</label><input type="url" id="cConv" placeholder="https://.../api/convert"><div class="hint">รับ POST {"url"} แล้วตอบ {"title","markdown"} เช่น ระบบ link2doc</div></div>
+    <details><summary class="f">ค่าสำหรับสร้าง Knowledge ใหม่</summary>
+      <div class="col" style="gap:10px;margin-top:10px">
+        <div class="row"><div class="col" style="flex:1"><label class="f" for="cEmbP">Embedding provider</label><input type="text" id="cEmbP"></div><div class="col" style="flex:1"><label class="f" for="cEmbM">Embedding model</label><input type="text" id="cEmbM"></div></div>
+        <div class="row"><div class="col" style="flex:1"><label class="f" for="cRrP">Rerank provider</label><input type="text" id="cRrP"></div><div class="col" style="flex:1"><label class="f" for="cRrM">Rerank model</label><input type="text" id="cRrM"></div></div>
+        <div class="hint">rerank ต้องไม่ใช่ key ทดลองของ Cohere (จำกัด 10 ครั้ง/นาที ทำให้ค้นไม่เจอเป็นพักๆ)</div>
+      </div></details>
+    <div class="row"><button class="btn" id="cSave">บันทึกและทดสอบการเชื่อม</button><span id="cMsg" class="hint"></span></div>
+  </div>
+</section>
+</main>
+</div>
+
+<script>
+// ===== ตัวแบ่งชิ้น (ใช้ร่วมกับเว็บและทดสอบด้วย node) =====
+const KL = (() => {
+  const MIN = 1500, MAX = 2200;
+  const HD = /^(#{1,6}\s|หมวด\s|ส่วนที่\s|มาตรา\s|ข้อ\s*[๐-๙0-9]+|บทที่\s|[๐-๙0-9]+\.\s|\*\*[^*]{2,80}\*\*\s*$)/;
+  const isRow = l => /^\s*\|.*\|\s*$/.test(l);
+  const isSep = l => /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(l);
+  const cells = l => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(s => s.trim());
+
+  function parse(text, fname) {
+    let t = text.replace(/\r\n?/g, '\n').replace(/^﻿/, '');
+    let title = '';
+    const fm = t.match(/^---\n([\s\S]*?)\n---\n?/);
+    if (fm) {
+      const m = fm[1].match(/^title\s*:\s*["']?(.+?)["']?\s*$/m);
+      if (m) title = m[1].trim();
+      t = t.slice(fm[0].length);
+    }
+    if (!title) { const h = t.match(/^#\s+(.+)$/m); if (h) title = h[1].trim(); }
+    if (!title) title = (fname || 'เอกสาร').replace(/\.[^.]+$/, '');
+    return { title, body: t.trim() };
+  }
+
+  // หาตารางทั้งหมด: [{start, end, header:[lines], rows:[lines]}]
+  function tables(lines) {
+    const out = [];
+    for (let i = 0; i < lines.length - 1; i++) {
+      if (isRow(lines[i]) && isSep(lines[i + 1])) {
+        let j = i + 2; const rows = [];
+        while (j < lines.length && isRow(lines[j])) rows.push(lines[j++]);
+        out.push({ start: i, end: j, header: [lines[i], lines[i + 1]], rows });
+        i = j - 1;
+      }
+    }
+    return out;
+  }
+
+  function detect(body) {
+    const lines = body.split('\n');
+    const tb = tables(lines);
+    const big = tb.reduce((a, t) => Math.max(a, t.rows.length), 0);
+    if (big >= 40) return 'list';
+    if ((body.match(/\n(?=ลำดับ(ที่)?\s*[๐-๙0-9]+\s*[—–-])/g) || []).length >= 15) return 'seq';
+    if ((body.match(/\n(?=(ถาม|คำถาม|Q)\s*[:：.])/g) || []).length >= 8) return 'qa';
+    return 'general';
+  }
+
+  // แบ่งทั่วไป ตัดตามบรรทัด เลือกตัดที่หัวข้อ ใส่หัวตารางซ้ำเมื่อตารางถูกตัด
+  function general(body) {
+    const lines = body.split('\n');
+    const chunks = []; let cur = []; let len = 0; let tHead = null;
+    const flush = () => { const s = cur.join('\n').trim(); if (s) chunks.push(s); cur = []; len = 0; };
+    for (let i = 0; i < lines.length; i++) {
+      let l = lines[i];
+      if (isRow(l) && i + 1 < lines.length && isSep(lines[i + 1])) tHead = [l, lines[i + 1]];
+      else if (!isRow(l) && !isSep(l)) tHead = null;
+      // บรรทัดเดียวยาวเกิน ตัดตามประโยค/ช่องว่าง
+      while (l.length > MAX) {
+        let cut = l.lastIndexOf(' ', MAX); if (cut < MAX * 0.5) cut = MAX;
+        if (len) flush();
+        chunks.push(l.slice(0, cut).trim()); l = l.slice(cut);
+      }
+      const head = HD.test(l);
+      if (len >= MIN && (head || len + l.length > MAX)) {
+        flush();
+        if (tHead && isRow(l) && !isSep(l) && l !== tHead[0]) { cur.push(...tHead); len += tHead.join('\n').length; }
+      } else if (len + l.length > MAX && len > 0) {
+        flush();
+        if (tHead && isRow(l) && l !== tHead[0]) { cur.push(...tHead); len += tHead.join('\n').length; }
+      }
+      cur.push(l); len += l.length + 1;
+    }
+    flush();
+    return chunks;
+  }
+
+  function list(body) {
+    const lines = body.split('\n');
+    const tb = tables(lines).sort((a, b) => b.rows.length - a.rows.length)[0];
+    const before = lines.slice(0, tb.start).join('\n').trim();
+    const after = lines.slice(tb.end).join('\n').trim();
+    const hdr = cells(tb.header[0]).map(h => h.replace(/\*\*/g, ''));
+    let caption = ''; for (let k = tb.start - 1; k >= 0 && k >= tb.start - 6; k--) { const s = lines[k].trim(); if (s) { caption = s.replace(/^#+\s*/, '').replace(/\*\*/g, ''); break; } }
+    const out = [];
+    if (before) out.push(...general(before));
+    tb.rows.forEach((r, i) => {
+      const c = cells(r);
+      const body = hdr.map((h, k) => (c[k] && c[k] !== '-' ? `${h || 'คอลัมน์ ' + (k + 1)}: ${c[k]}` : '')).filter(Boolean).join('\n');
+      if (body) out.push((caption ? caption + ' — แถวที่ ' + (i + 1) + '\n' : '') + body);
+    });
+    if (after) out.push(...general(after));
+    return out;
+  }
+
+  function splitBy(body, re) {
+    const parts = body.split(re).map(s => s.trim()).filter(Boolean);
+    const out = [];
+    parts.forEach(p => (p.length > MAX ? out.push(...general(p)) : out.push(p)));
+    return out;
+  }
+
+  // คืนค่า {title, mode, chunks:[string with prefix], text (สำหรับส่ง Dify)}
+  function build(text, fname, mode) {
+    const { title, body } = parse(text, fname);
+    const m = mode && mode !== 'auto' ? mode : detect(body);
+    let raw;
+    if (m === 'list') raw = tables(body.split('\n')).length ? list(body) : general(body);
+    else if (m === 'seq') raw = splitBy(body, /\n(?=ลำดับ(?:ที่)?\s*[๐-๙0-9]+\s*[—–-])/);
+    else if (m === 'qa') raw = splitBy(body, /\n(?=(?:ถาม|คำถาม|Q)\s*[:：.])/);
+    else raw = general(body);
+    const n = raw.length;
+    const chunks = raw.map((c, i) => `【เอกสาร: ${title}】 (ส่วนต่อ ${i + 1}/${n})\n${c.replace(/#####/g, '# # #')}`);
+    return { title, mode: m, chunks, text: chunks.join('\n#####\n') };
+  }
+
+  return { build, detect, parse, MIN, MAX };
+})();
+if (typeof module !== 'undefined') module.exports = KL;
+
+</script>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DEF={base:'https://dify-fda2.fda.moph.go.th/v1',key:'',filter:'v2',conv:'',embP:'langgenius/openrouter/openrouter',embM:'openai/text-embedding-3-large',rrP:'langgenius/openrouter/openrouter',rrM:'cohere/rerank-v3.5'};
+let CFG={...DEF,...JSON.parse(localStorage.getItem('kl_cfg')||'{}')};
+const PROCESS={mode:'custom',rules:{pre_processing_rules:[{id:'remove_extra_spaces',enabled:false},{id:'remove_urls_emails',enabled:false}],segmentation:{separator:'#####',max_tokens:4000,chunk_overlap:0}}};
+let KBS=[],CUR=null,DOCS=[],QUEUE=[],HIST=[];
+
+// ---------- API ----------
+async function api(path,opt={}){
+  const r=await fetch(CFG.base.replace(/\/$/,'')+path,{...opt,headers:{'Authorization':'Bearer '+CFG.key,...(opt.body?{'Content-Type':'application/json'}:{}),...(opt.headers||{})}});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch{j={raw:t}}
+  if(!r.ok)throw new Error((j.message||j.code||t||r.status)+' ('+r.status+')');return j;
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function allowed(name){const ws=(CFG.filter||'').split(',').map(s=>s.trim()).filter(Boolean);return !ws.length||ws.some(w=>name.includes(w));}
+
+// ---------- nav ----------
+function go(v){$$('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+v));$$('nav button').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
+$$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+// ---------- settings ----------
+function fillCfg(){$('#cBase').value=CFG.base;$('#cKey').value=CFG.key;$('#cFilter').value=CFG.filter;$('#cConv').value=CFG.conv;$('#cEmbP').value=CFG.embP;$('#cEmbM').value=CFG.embM;$('#cRrP').value=CFG.rrP;$('#cRrM').value=CFG.rrM;$('#urlHint').textContent=CFG.conv?'ระบบเปิดหน้าเว็บ อ่านเนื้อหาหลัก แล้วแปลงเป็น Markdown ให้ตรวจก่อนส่ง':'ต้องตั้งค่า "บริการแปลงเว็บเป็น Markdown" ในหน้าตั้งค่าก่อน'}
+$('#cSave').onclick=async()=>{CFG={base:$('#cBase').value.trim(),key:$('#cKey').value.replace(/\s+/g,''),filter:$('#cFilter').value.trim(),conv:$('#cConv').value.trim(),embP:$('#cEmbP').value.trim(),embM:$('#cEmbM').value.trim(),rrP:$('#cRrP').value.trim(),rrM:$('#cRrM').value.trim()};localStorage.setItem('kl_cfg',JSON.stringify(CFG));fillCfg();$('#cMsg').textContent='กำลังทดสอบ...';const ok=await loadKbs();$('#cMsg').textContent=ok?'เชื่อมได้ พบ '+KBS.length+' Knowledge ที่ดูแล'+(KBS.length?'':' (ถ้าเป็น 0 ให้เช็กตัวกรองชื่อ และสิทธิ์ของ Knowledge ใน Dify ต้องเป็นทุกคนในทีม)'):'เชื่อมไม่ได้: '+(window.__lastErr||'');if(ok&&KBS.length)go('lib')};
+function conn(st,txt){$('#cdot').className='dot '+(st===true?'on':st===false?'bad':'');$('#ctext').textContent=txt}
+
+// ---------- library ----------
+async function loadKbs(){
+  if(!CFG.key){conn(null,'ยังไม่ได้ใส่ API Key');return false}
+  try{let all=[];for(let p=1;p<30;p++){const r=await api(`/datasets?page=${p}&limit=100`);all=all.concat(r.data||[]);if(!r.has_more)break}
+    KBS=all.filter(d=>allowed(d.name));conn(true,'เชื่อม Dify แล้ว');renderKbs();fillKbSelects();if(!CUR&&KBS[0])pickKb(KBS[0].id);return true}
+  catch(e){window.__lastErr=/Failed to fetch|NetworkError/i.test(e.message)?'เบราว์เซอร์เรียก Dify ไม่ได้ (เครือข่ายหรือ CORS) ลองเปิดจากเครื่องที่เข้า Dify ได้':/401|unauthorized|invalid/i.test(e.message)?'API Key ไม่ถูกต้อง ลองลบแล้ววางใหม่ (ขึ้นต้นด้วย dataset-)':e.message;conn(false,'เชื่อมไม่ได้');$('#kbs').innerHTML=`<div class="note er">เชื่อม Dify ไม่ได้: ${esc(e.message)}<br>เช็กที่อยู่ API, API Key และว่าเครื่องนี้เข้าเครือข่ายที่เปิด Dify ได้</div>`;return false}
+}
+function renderKbs(){$('#kbs').innerHTML=KBS.map(k=>`<button class="kb" aria-pressed="${k.id===CUR}" data-kb="${k.id}"><div class="hint" style="font-weight:600">${esc(k.name.match(/^\[(.+?)\]/)?.[1]||'Knowledge')}</div><div class="n">${esc(k.name.replace(/^\[.+?\]\s*/,''))}</div><div class="hint">${k.document_count} เอกสาร · ${k.app_count||0} แอปใช้อยู่</div></button>`).join('')||'<p class="hint">ไม่พบ Knowledge ที่ชื่อตรงกับตัวกรองในหน้าตั้งค่า</p>';$$('[data-kb]').forEach(b=>b.onclick=()=>pickKb(b.dataset.kb))}
+function fillKbSelects(){const o=KBS.map(k=>`<option value="${k.id}">${esc(k.name)}</option>`).join('');$('#tkb').innerHTML=o;$('#hkb').innerHTML=o;if(CUR){$('#tkb').value=CUR;$('#hkb').value=CUR}}
+async function pickKb(id){CUR=id;renderKbs();fillKbSelects();const k=KBS.find(k=>k.id===id);$('#docsTitle').textContent=k?k.name:'';await loadDocs()}
+async function loadDocs(){if(!CUR)return;$('#docs').innerHTML='<tr><td colspan="6" class="hint">กำลังโหลด...</td></tr>';try{let all=[];for(let p=1;p<50;p++){const r=await api(`/datasets/${CUR}/documents?page=${p}&limit=100`);all=all.concat(r.data||[]);if(!r.has_more)break}DOCS=all;renderDocs()}catch(e){$('#docs').innerHTML=`<tr><td colspan="6"><div class="note er">${esc(e.message)}</div></td></tr>`}}
+function stPill(d){if(!d.enabled)return'<span class="pill p-off">ปิดใช้งาน</span>';const s=d.indexing_status;if(s==='completed')return'<span class="pill p-ok">พร้อมใช้</span>';if(s==='error')return'<span class="pill p-er" title="'+esc(d.error||'')+'">ผิดพลาด</span>';if(d.is_paused||s==='paused')return'<span class="pill p-off">หยุดชั่วคราว</span>';return'<span class="pill p-wa">กำลังประมวลผล</span>'}
+function stKey(d){if(!d.enabled)return'off';if(d.indexing_status==='completed')return'completed';if(d.indexing_status==='error')return'error';return'processing'}
+function renderDocs(){const q=$('#dq').value.trim().toLowerCase(),f=$('#dst').value;const list=DOCS.filter(d=>(!q||d.name.toLowerCase().includes(q))&&(!f||stKey(d)===f));
+  $('#docs').innerHTML=list.map(d=>`<tr><td style="font-weight:500">${esc(d.name)}</td><td style="text-align:right">${d.segment_count??'-'}</td><td style="text-align:right">${(d.word_count||0).toLocaleString()}</td><td>${stPill(d)}${d.indexing_status==='error'?`<div class="hint" style="max-width:260px">${esc((d.error||'').slice(0,120))}</div>`:''}</td><td class="hint">${d.created_at?new Date(d.created_at*1000).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}):''}</td><td style="text-align:right;white-space:nowrap">${d.enabled?`<button class="lnk" data-off="${d.id}">ปิดใช้งาน</button>`:`<button class="lnk" data-on="${d.id}">เปิดใช้งาน</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="hint">ไม่มีเอกสาร</td></tr>';
+  const c={};DOCS.forEach(d=>c[stKey(d)]=(c[stKey(d)]||0)+1);$('#docsFoot').textContent=`ทั้งหมด ${DOCS.length} เอกสาร · พร้อมใช้ ${c.completed||0} · กำลังประมวลผล ${c.processing||0} · ผิดพลาด ${c.error||0} · ปิดใช้งาน ${c.off||0} · ไม่มีปุ่มลบ เพื่อไม่ให้กระทบ flow อื่น`;
+  $$('[data-off]').forEach(b=>b.onclick=()=>setStatus(b.dataset.off,'disable'));$$('[data-on]').forEach(b=>b.onclick=()=>setStatus(b.dataset.on,'enable'))}
+async function setStatus(id,action){try{await api(`/datasets/${CUR}/documents/status/${action}`,{method:'PATCH',body:JSON.stringify({document_ids:[id]})});await loadDocs()}catch(e){alertBox('เปลี่ยนสถานะไม่ได้: '+e.message)}}
+$('#dq').oninput=renderDocs;$('#dst').onchange=renderDocs;$('#reload').onclick=loadDocs;
+function alertBox(m){const n=document.createElement('div');n.className='note er';n.textContent=m;n.style.cssText='position:fixed;right:20px;bottom:20px;max-width:420px;z-index:9';document.body.append(n);setTimeout(()=>n.remove(),7000)}
+$('#newKb').onclick=async()=>{const name=prompt('ชื่อ Knowledge ใหม่ เช่น [กองวัตถุเสพติด] แบ่งย่อย v2');if(!name)return;const nm=allowed(name)?name:name+' '+(CFG.filter.split(',')[0]||'v2').trim();
+  try{const r=await api('/datasets',{method:'POST',body:JSON.stringify({name:nm,indexing_technique:'high_quality',permission:'only_me',embedding_model:CFG.embM,embedding_model_provider:CFG.embP,retrieval_model:{search_method:'hybrid_search',reranking_enable:true,reranking_mode:'reranking_model',reranking_model:{reranking_provider_name:CFG.rrP,reranking_model_name:CFG.rrM},top_k:5,score_threshold_enabled:false,weights:null}})});await loadKbs();pickKb(r.id)}catch(e){alertBox('สร้างไม่ได้: '+e.message)}};
+
+// ---------- import ----------
+$$('[data-src]').forEach(b=>b.onclick=()=>{$$('[data-src]').forEach(x=>x.setAttribute('aria-selected',x===b));['file','url','paste'].forEach(s=>$('#s-'+s).classList.toggle('hide',s!==b.dataset.src))});
+const drop=$('#drop');drop.onclick=()=>$('#fin').click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#fin').click()}};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');addFiles([...e.dataTransfer.files])};$('#fin').onchange=e=>{const fs=[...e.target.files];e.target.value='';addFiles(fs)};
+async function addFiles(fl){for(const f of fl){if(!/\.(md|txt|markdown)$/i.test(f.name)){alertBox(f.name+': รองรับเฉพาะ .md และ .txt');continue}addItem(f.name,await f.text(),'ไฟล์')}}
+$('#addPaste').onclick=()=>{const n=$('#pname').value.trim(),t=$('#ptext').value.trim();if(!n||!t)return alertBox('ใส่ชื่อและเนื้อหาก่อน');addItem(n,t,'วางข้อความ');$('#pname').value='';$('#ptext').value=''};
+$('#fetchUrls').onclick=async()=>{if(!CFG.conv)return alertBox('ยังไม่ได้ตั้งค่าบริการแปลงเว็บเป็น Markdown');const us=$('#urls').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  for(const u of us){try{const r=await fetch(CFG.conv,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})});const j=await r.json();if(!r.ok||!j.markdown)throw new Error(j.error||r.status);addItem((j.title||u).slice(0,120),j.markdown,'ลิงก์เว็บ',u)}catch(e){alertBox('อ่าน '+u+' ไม่ได้: '+e.message)}}};
+$('#tmode').onchange=()=>{QUEUE.forEach(q=>rebuild(q));renderQueue()};$('#tkb').onchange=()=>{QUEUE.forEach(matchExisting);renderQueue()};
+function baseName(n){return n.replace(/\.(md|txt|markdown)$/i,'').trim()}
+function addItem(fname,text,src,url){const q={fname,docName:baseName(fname)+'.txt',raw:text,src,url,mode:null};rebuild(q);QUEUE=QUEUE.filter(x=>x.docName!==q.docName);QUEUE.push(q);matchExisting(q);renderQueue()}
+function rebuild(q){const b=KL.build(q.raw,q.fname,$('#tmode').value);Object.assign(q,b)}
+let TDOCS={};async function targetDocs(){const id=$('#tkb').value;if(!id)return[];if(TDOCS[id])return TDOCS[id];let all=[];for(let p=1;p<50;p++){const r=await api(`/datasets/${id}/documents?page=${p}&limit=100`);all=all.concat(r.data||[]);if(!r.has_more)break}return TDOCS[id]=all}
+async function matchExisting(q){try{const ds=await targetDocs();const m=ds.find(d=>baseName(d.name)===baseName(q.docName));q.existing=m?m.id:null;renderQueue()}catch{}}
+const MODE={general:'ทั่วไป ตามหัวข้อ',list:'1 แถวต่อชิ้น',seq:'1 ลำดับต่อชิ้น',qa:'1 คำถามต่อชิ้น'};
+function renderQueue(){$('#qcount').textContent=QUEUE.length?`· ${QUEUE.length} เอกสาร`:'';$('#send').disabled=!QUEUE.length||!$('#tkb').value;
+  $('#queue').innerHTML=QUEUE.length?QUEUE.map((q,i)=>{const mx=Math.max(...q.chunks.map(c=>c.length));const warn=q.mode==='general'&&/\n\|.*\|\n/.test(q.raw)&&(q.raw.match(/\n\|/g)||[]).length>=40?'มีตารางยาว ลองเลือกแบบ 1 แถวต่อชิ้น':'';
+    return `<div class="row between" style="border:1px solid var(--line);border-radius:10px;padding:12px 14px"><div class="col" style="gap:2px;min-width:0;flex:1 1 300px"><div style="font-weight:600">${esc(q.title)}</div><div class="hint">${esc(q.docName)} · ${esc(q.src)} · ${MODE[q.mode]} · ${q.chunks.length} ชิ้น · ยาวสุด ${mx.toLocaleString()} ตัวอักษร</div>${warn?`<div class="hint" style="color:var(--wa)">${warn}</div>`:''}</div>
+    <div class="row">${q.existing?'<span class="pill p-wa">อัปเดตทับเอกสารเดิม</span>':'<span class="pill p-ok">เอกสารใหม่</span>'}<button class="lnk" data-view="${i}">ดู/แก้</button><button class="lnk" data-del="${i}" style="color:var(--er)">เอาออก</button></div></div>`}).join(''):'<p class="hint">ยังไม่มีเอกสาร เลือกไฟล์หรือวางข้อความด้านบน</p>';
+  $$('[data-view]').forEach(b=>b.onclick=()=>view(+b.dataset.view));$$('[data-del]').forEach(b=>b.onclick=()=>{QUEUE.splice(+b.dataset.del,1);renderQueue()})}
+let VI=-1;function view(i){VI=i;const q=QUEUE[i];$('#detail').classList.remove('hide');$('#dTitle').textContent=q.title;$('#dText').value=q.raw;drawChunks(q);$('#detail').scrollIntoView({behavior:'smooth'})}
+function drawChunks(q){$('#dInfo').textContent=`${MODE[q.mode]} · ${q.chunks.length} ชิ้น`;$('#dChunks').innerHTML=q.chunks.slice(0,200).map((c,i)=>`<div class="chunk"><div class="m"><span>ชิ้นที่ ${i+1}</span><span>${c.length.toLocaleString()} ตัวอักษร</span></div>${esc(c)}</div>`).join('')+(q.chunks.length>200?`<p class="hint">แสดง 200 ชิ้นแรก</p>`:'')}
+$('#dApply').onclick=()=>{const q=QUEUE[VI];q.raw=$('#dText').value;rebuild(q);drawChunks(q);renderQueue()};$('#dClose').onclick=()=>$('#detail').classList.add('hide');
+$('#clearQ').onclick=()=>{QUEUE=[];renderQueue();$('#detail').classList.add('hide')};
+
+// ส่งทีละ 1 เอกสาร รอประมวลผลเสร็จก่อนส่งชิ้นถัดไป (กัน Dify รับไม่ไหว)
+$('#send').onclick=async()=>{const ds=$('#tkb').value,kb=KBS.find(k=>k.id===ds);if(!ds)return;if(!confirm(`ส่ง ${QUEUE.length} เอกสารเข้า "${kb.name}" ?\nระบบจะส่งทีละเอกสาร`))return;
+  $('#send').disabled=true;go('hist');const items=QUEUE.splice(0);renderQueue();$('#detail').classList.add('hide');
+  for(const q of items){const h={name:q.docName,kb:kb.name,ds,state:'ส่ง',pct:0,existing:!!q.existing,chunks:q.chunks.length};HIST.unshift(h);drawHist();
+    try{const body={name:q.docName,text:q.text,process_rule:PROCESS};let r;
+      if(q.existing)r=await api(`/datasets/${ds}/documents/${q.existing}/update-by-text`,{method:'POST',body:JSON.stringify(body)});
+      else r=await api(`/datasets/${ds}/document/create-by-text`,{method:'POST',body:JSON.stringify({...body,indexing_technique:'high_quality',doc_form:'text_model',doc_language:'Thai'})});
+      h.batch=r.batch;h.doc=r.document?.id;h.state='กำลังประมวลผล';drawHist();
+      const t0=Date.now();while(Date.now()-t0<15*60e3){await sleep(5000);const s=await api(`/datasets/${ds}/documents/${h.batch}/indexing-status`);const d=(s.data||[])[0]||{};
+        h.pct=d.total_segments?Math.round(100*(d.completed_segments||0)/d.total_segments):h.pct;
+        if(d.indexing_status==='completed'){h.state='พร้อมใช้';h.pct=100;break}if(d.indexing_status==='error'){h.state='ผิดพลาด';h.err=d.error;break}drawHist()}
+      if(h.state==='กำลังประมวลผล')h.state='ยังประมวลผลอยู่ (ดูต่อในคลัง)';
+    }catch(e){h.state='ผิดพลาด';h.err=e.message}
+    drawHist();if(h.err&&/QueuePool|timeout/i.test(h.err)){alertBox('Dify รับงานไม่ไหว หยุดส่งรายการที่เหลือ ลองใหม่ภายหลัง');QUEUE=items.slice(items.indexOf(q)+1);renderQueue();break}
+    await sleep(1500)}
+  TDOCS={};if(CUR===ds)loadDocs();loadKbs()};
+function drawHist(){$('#hist').innerHTML=HIST.map(h=>`<div class="row" style="gap:14px"><div style="flex:1 1 300px;font-weight:500">${esc(h.name)} <span class="hint">· ${h.existing?'อัปเดตทับ':'สร้างใหม่'} · ${h.chunks} ชิ้น · ${esc(h.kb)}</span>${h.err?`<div class="hint" style="color:var(--er)">${esc(h.err)}</div>`:''}</div><div class="bar"><div style="width:${h.pct}%;${h.state==='ผิดพลาด'?'background:var(--er)':''}"></div></div><span class="pill ${h.state==='พร้อมใช้'?'p-ok':h.state==='ผิดพลาด'?'p-er':'p-wa'}">${esc(h.state)}</span></div>`).join('')||'<p class="hint">ยังไม่มีการส่ง</p>'}
+
+// ---------- hit test ----------
+$('#hgo').onclick=async()=>{const ds=$('#hkb').value,q=$('#hq').value.trim();if(!ds||!q)return;$('#hres').innerHTML='<li class="hint">กำลังค้น...</li>';
+  try{const r=await api(`/datasets/${ds}/retrieve`,{method:'POST',body:JSON.stringify({query:q})});const rs=r.records||[];
+    $('#hres').innerHTML=rs.map(x=>`<li class="row" style="align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;gap:14px"><span style="font-family:Prompt;font-weight:600;color:${x.score>=.5?'var(--teal)':'#4A5260'};min-width:44px">${(x.score??0).toFixed(2)}</span><div style="flex:1;min-width:0;font-size:14px"><b>${esc(x.segment?.document?.name||'')}</b><div class="hint" style="white-space:pre-wrap">${esc((x.segment?.content||'').slice(0,400))}</div></div></li>`).join('')||'<li class="note wa">ไม่พบชิ้นที่เกี่ยวข้อง</li>';
+  }catch(e){$('#hres').innerHTML=`<li class="note er">${esc(e.message)}</li>`}};
+
+fillCfg();go(CFG.key?'lib':'set');if(CFG.key)loadKbs();
+</script>
+</body>
+</html>

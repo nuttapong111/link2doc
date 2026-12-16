@@ -4,6 +4,7 @@ package http
 import (
 	"context"
 	"errors"
+	"github.com/nuttapong111/link2doc/pkg/fdachunk"
 	"io"
 	"io/fs"
 	"log"
@@ -125,6 +126,11 @@ func NewRouter(cfg *config.Config, s Services, static fs.FS) *gin.Engine {
 	staff.DELETE("/site-rules/:id", h.deleteRule)
 	staff.PUT("/dify", h.saveDify)
 	api.GET("/dify/datasets", h.difyDatasets)
+	api.POST("/dify/preview", h.difyPreview)
+	staff.GET("/dify/datasets/:id/documents", h.difyDocuments)
+	staff.POST("/dify/datasets/:id/documents/enabled", h.difySetEnabled)
+	staff.POST("/dify/datasets/:id/retrieve", h.difyRetrieve)
+	staff.POST("/dify/datasets/:id/import", h.difyImport)
 
 	api.POST("/pdf/upload", h.uploadPDF)
 
@@ -519,6 +525,64 @@ func (h *Handler) difyDatasets(c *gin.Context) {
 		return
 	}
 	c.JSON(200, gin.H{"connected": connected, "data": list})
+}
+
+// difyPreview shows how FDA mode will split a Markdown text, without calling Dify.
+func (h *Handler) difyPreview(c *gin.Context) {
+	var b struct {
+		Markdown string `json:"markdown"`
+		Name     string `json:"name"`
+		Split    string `json:"split"`
+	}
+	_ = c.ShouldBindJSON(&b)
+	r := fdachunk.Build(b.Markdown, b.Name, b.Split)
+	c.JSON(200, gin.H{"title": r.Title, "mode": r.Mode, "chunks": r.Chunks})
+}
+
+func (h *Handler) difyDocuments(c *gin.Context) {
+	list, err := h.settings.DifyDocuments(c, uid(c), c.Param("id"))
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"data": list})
+}
+
+func (h *Handler) difySetEnabled(c *gin.Context) {
+	var b struct {
+		IDs     []string `json:"ids"`
+		Enabled bool     `json:"enabled"`
+	}
+	_ = c.ShouldBindJSON(&b)
+	ok(c, h.settings.DifySetEnabled(c, uid(c), c.Param("id"), b.IDs, b.Enabled))
+}
+
+func (h *Handler) difyImport(c *gin.Context) {
+	var b struct {
+		Name     string `json:"name"`
+		Markdown string `json:"markdown"`
+		Split    string `json:"split"`
+	}
+	_ = c.ShouldBindJSON(&b)
+	id, updated, err := h.settings.DifyImport(c, uid(c), c.Param("id"), b.Name, b.Markdown, b.Split)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"id": id, "updated": updated})
+}
+
+func (h *Handler) difyRetrieve(c *gin.Context) {
+	var b struct {
+		Query string `json:"query"`
+	}
+	_ = c.ShouldBindJSON(&b)
+	list, err := h.settings.DifyRetrieve(c, uid(c), c.Param("id"), b.Query)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"data": list})
 }
 
 // ---------- PDF upload: streamed straight to pdf-worker ----------

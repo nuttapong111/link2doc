@@ -314,3 +314,82 @@ func (s *SettingsService) DifyDatasets(ctx context.Context, userID int) (bool, [
 	list, err := d.client.ListDatasets(ctx)
 	return true, list, err
 }
+
+func (s *SettingsService) dify(ctx context.Context, userID int) (*difyConn, error) {
+	d, err := s.difyFor(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if d == nil {
+		return nil, domain.NewError(400, "ยังไม่ได้เชื่อม Dify ในหน้าตั้งค่า")
+	}
+	return d, nil
+}
+
+func (s *SettingsService) DifyDocuments(ctx context.Context, userID int, datasetID string) ([]domain.DifyDocument, error) {
+	d, err := s.dify(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	return d.client.ListDocuments(ctx, datasetID)
+}
+
+func (s *SettingsService) DifySetEnabled(ctx context.Context, userID int, datasetID string, ids []string, enabled bool) error {
+	if len(ids) == 0 {
+		return domain.NewError(400, "ไม่ได้เลือกเอกสาร")
+	}
+	d, err := s.dify(ctx, userID)
+	if err != nil {
+		return err
+	}
+	return d.client.SetDocumentsEnabled(ctx, datasetID, ids, enabled)
+}
+
+func (s *SettingsService) DifyRetrieve(ctx context.Context, userID int, datasetID, query string) ([]domain.DifyRecord, error) {
+	if strings.TrimSpace(query) == "" {
+		return nil, domain.NewError(400, "พิมพ์คำถามก่อน")
+	}
+	d, err := s.dify(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	return d.client.Retrieve(ctx, datasetID, query)
+}
+
+// DifyImport sends one Markdown file to a Knowledge in FDA mode: a document with the same name is
+// updated in place, and the call returns only after Dify has finished indexing it.
+func (s *SettingsService) DifyImport(ctx context.Context, userID int, datasetID, name, markdown, split string) (string, bool, error) {
+	if strings.TrimSpace(markdown) == "" || strings.TrimSpace(name) == "" {
+		return "", false, domain.NewError(400, "ไม่มีชื่อหรือเนื้อหา")
+	}
+	d, err := s.dify(ctx, userID)
+	if err != nil {
+		return "", false, err
+	}
+	name = cut(strings.TrimSpace(name), 196)
+	if !strings.HasSuffix(strings.ToLower(name), ".txt") {
+		name += ".txt"
+	}
+	ch := &domain.ChunkOptions{Mode: "fda", Split: split}
+	docs, err := d.client.ListDocuments(ctx, datasetID)
+	if err != nil {
+		return "", false, err
+	}
+	target := ""
+	for _, x := range docs {
+		if docKey(x.Name) == docKey(name) {
+			target = x.ID
+			break
+		}
+	}
+	var id string
+	if target != "" {
+		id, err = d.client.UpdateByText(ctx, datasetID, target, name, markdown, ch)
+	} else {
+		id, err = d.client.CreateByText(ctx, datasetID, name, markdown, d.conn.IndexingTechnique, ch)
+	}
+	if err != nil {
+		return "", target != "", err
+	}
+	return id, target != "", waitIndexed(ctx, d.client, datasetID, id)
+}

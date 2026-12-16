@@ -261,8 +261,29 @@ type DifyDataset struct {
 	Documents int    `json:"documents"`
 }
 
+type DifyDocument struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Enabled   bool   `json:"enabled"`
+	Status    string `json:"status"` // Dify indexing_status: waiting, parsing, indexing, completed, error, paused...
+	Error     string `json:"error,omitempty"`
+	Words     int    `json:"words"`
+	Segments  int    `json:"segments"`
+	CreatedAt int64  `json:"createdAt"`
+}
+
+type DifyRecord struct {
+	Score    float64 `json:"score"`
+	Document string  `json:"document"`
+	Content  string  `json:"content"`
+}
+
 type DifyClient interface {
 	ListDatasets(ctx context.Context) ([]DifyDataset, error)
+	ListDocuments(ctx context.Context, datasetID string) ([]DifyDocument, error)
+	SetDocumentsEnabled(ctx context.Context, datasetID string, ids []string, enabled bool) error
+	DocumentStatus(ctx context.Context, datasetID, documentID string) (status, errText string, err error)
+	Retrieve(ctx context.Context, datasetID, query string) ([]DifyRecord, error)
 	CreateByText(ctx context.Context, datasetID, name, text, indexing string, chunk *ChunkOptions) (string, error)
 	UpdateByText(ctx context.Context, datasetID, documentID, name, text string, chunk *ChunkOptions) (string, error)
 }

@@ -45,8 +45,13 @@ const chip = (map, s) => { const [t, k] = map[s] || [s, '']; return `<span class
 const FREQ = { hourly: 'ทุกชั่วโมง', daily: 'ทุกวัน', weekly: 'ทุกสัปดาห์', monthly: 'ทุกเดือน' };
 const DAYS = [['mon', 'จันทร์'], ['tue', 'อังคาร'], ['wed', 'พุธ'], ['thu', 'พฤหัสบดี'], ['fri', 'ศุกร์'], ['sat', 'เสาร์'], ['sun', 'อาทิตย์']];
 
+const SPLIT_OPTS = `<option value="auto">ให้ระบบเลือกเอง (แนะนำ)</option><option value="general">ทั่วไป แบ่งตามหัวข้อ</option><option value="list">บัญชี/ตารางยาว 1 แถวต่อชิ้น</option><option value="seq">รายการ “ลำดับ N —” 1 ลำดับต่อชิ้น</option><option value="qa">ถาม-ตอบ 1 คำถามต่อชิ้น</option>`;
+const SPLIT_NAME = { general: 'ทั่วไป ตามหัวข้อ', list: '1 แถวต่อชิ้น', seq: '1 ลำดับต่อชิ้น', qa: '1 คำถามต่อชิ้น' };
+function chunkList(chunks, max = 120) {
+  return chunks.slice(0, max).map((c, i) => `<div class="chunk"><div class="row between small muted"><span>ชิ้นที่ ${i + 1}</span><span>${num([...c].length)} ตัวอักษร</span></div>${esc(c)}</div>`).join('') + (chunks.length > max ? `<p class="small muted">แสดง ${max} ชิ้นแรกจาก ${num(chunks.length)}</p>` : '');
+}
 function steps(active) {
-  const names = ['ใส่ลิงก์', 'ดึงข้อมูล', 'ตรวจ Markdown', 'ส่งเข้า Google Doc'];
+  const names = ['ใส่ลิงก์หรือไฟล์', 'ดึงและแปลง', 'ตรวจ Markdown', 'ส่งเข้า Google Doc / Dify'];
   return `<ol class="steps" aria-label="ขั้นตอน">${names.map((n, i) => {
     const cls = i + 1 < active ? 'done' : i + 1 === active ? 'on' : '';
     return `<li class="${cls}"><b>${i + 1 < active ? ICON.check : i + 1}</b>${n}</li>`;
@@ -171,8 +176,10 @@ function destBlock({ dify = false } = {}) {
     <div id="dbox" style="display:flex;flex-direction:column;gap:10px" ${dify ? '' : 'hidden'}>
       <label class="field">Knowledge<select id="dataset"><option>กำลังโหลด…</option></select></label>
       <fieldset><legend>การแบ่ง chunk</legend>
-        <div class="seg" id="chunkMode"><button type="button" data-v="automatic" class="on">อัตโนมัติ</button><button type="button" data-v="custom">กำหนดเอง</button></div>
+        <div class="seg" id="chunkMode"><button type="button" data-v="fda" class="on">แบบ อย. (แนะนำ)</button><button type="button" data-v="automatic">อัตโนมัติ</button><button type="button" data-v="custom">กำหนดเอง</button></div>
       </fieldset>
+      <label class="field" id="fdaBox">รูปแบบเอกสาร<select id="split">${SPLIT_OPTS}</select>
+        <span class="small muted">ใส่ชื่อเอกสารทุกชิ้น ตารางยาวแบ่ง 1 แถวต่อชิ้น ชื่อซ้ำจะอัปเดตทับ และส่งทีละเอกสาร</span></label>
       <div class="row" id="chunkCustom" hidden>
         <label class="field" style="flex:1">ตัวแบ่ง<input type="text" id="sep" class="code" value="\\n## "></label>
         <label class="field" style="flex:1">สูงสุด (tokens)<input type="number" id="maxTokens" value="800"></label>
@@ -197,7 +204,7 @@ function bindDest() {
     $('#' + id).addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       $$('button', $('#' + id)).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
-      if (id === 'chunkMode') $('#chunkCustom').hidden = b.dataset.v !== 'custom';
+      if (id === 'chunkMode') { $('#chunkCustom').hidden = b.dataset.v !== 'custom'; $('#fdaBox').hidden = b.dataset.v !== 'fda'; }
     });
   }
   $$('[data-pick]').forEach(b => b.onclick = async () => {
@@ -220,7 +227,7 @@ function readDest() {
     target: $('input[name=target]:checked').value, docTitle: $('#docTitle').value, docId: $('#docId').value, folder: $('#folder').value.trim() || null,
     layout: $('#layout .on').dataset.v, format: $('input[name=format]:checked').value,
     difyDatasetId: $('#dataset').value || null,
-    chunk: $('#chunkMode .on').dataset.v === 'custom' ? { mode: 'custom', separator: $('#sep').value, maxTokens: $('#maxTokens').value, overlap: $('#overlap').value } : null
+    chunk: { fda: { mode: 'fda', split: $('#split').value }, custom: { mode: 'custom', separator: $('#sep').value, maxTokens: Number($('#maxTokens').value), overlap: Number($('#overlap').value) } }[$('#chunkMode .on').dataset.v] || null
   };
 }
 
@@ -229,7 +236,7 @@ const views = {};
 
 views.login = () => {
   $('#topbar').hidden = true;
-  app.innerHTML = `<section class="card login"><h1>Link2Doc</h1><p class="muted">${FEAT.public ? 'เข้าสู่ระบบผู้ดูแล' : 'แปลงหน้าเว็บและ PDF เป็น Markdown แล้วส่งเข้า Google Doc หรือ Dify'}</p>
+  app.innerHTML = `<section class="card login"><h1>ระบบจัดการความรู้ Chatbot</h1><p class="muted">${FEAT.public ? 'เข้าสู่ระบบผู้ดูแล' : 'แปลงหน้าเว็บและ PDF เป็น Markdown แล้วส่งเข้า Google Doc หรือ Dify'}</p>
     <form id="lf" style="display:flex;flex-direction:column;gap:10px;text-align:left">
       <label class="field">ชื่อผู้ใช้<input id="lu" type="text" autocomplete="username" required></label>
       <label class="field">รหัสผ่าน<input id="lp" type="password" autocomplete="current-password" required></label>
@@ -416,6 +423,7 @@ async function renderReview(id) {
   const items = job.items;
   let sel = items.findIndex(i => i.status === 'ready'); if (sel < 0) sel = 0;
   const dirty = new Set();
+  const fdaJob = job.options.toDify && job.options.chunk?.mode === 'fda';
   const usable = () => items.filter(i => i.status === 'ready');
   app.onclick = null;
   app.innerHTML = `${steps(3)}
@@ -449,9 +457,14 @@ async function renderReview(id) {
         <div class="card" style="padding:0;overflow:hidden"><div class="row between small muted" style="padding:10px 16px;border-bottom:1px solid #EDF1EF"><label for="md">Markdown</label><span>${(it.fetched_via || '').includes('claude') ? '<span class="chip ok">อ่านโดย Claude</span> ' : it.fetched_via ? '<span class="chip">แปลงแบบปกติ</span> ' : ''}${it.word_count ? num(it.word_count) + ' คำ' : ''}</span></div>
           <textarea id="md" rows="24" class="code" style="border:0;border-radius:0;flex:1">${esc(it.markdown || '')}</textarea></div>
         <article class="card" style="padding:0;overflow:hidden" aria-label="พรีวิว"><div class="small muted" style="padding:10px 16px;border-bottom:1px solid #EDF1EF">พรีวิว</div><div class="preview" id="pv"></div></article>
-      </div>`;
+      </div>
+      ${fdaJob ? `<section class="card" aria-labelledby="ckh"><div class="row between"><h2 id="ckh">ตัวอย่างการแบ่งชิ้นที่จะส่งเข้า Dify</h2><span class="small muted" id="ckinfo"></span></div><div id="cks" class="chunks"></div></section>` : ''}`;
     $('#lfreq').value = it.schedule_override?.frequency || '';
-    const pv = () => { $('#pv').innerHTML = marked.parse((it.markdown || '').replace(/^---\n[\s\S]*?\n---\n?/, '')); };
+    const pv = () => {
+      $('#pv').innerHTML = marked.parse((it.markdown || '').replace(/^---\n[\s\S]*?\n---\n?/, ''));
+      if (fdaJob) api('/api/dify/preview', { method: 'POST', body: { markdown: it.markdown || '', name: it.tab_title || it.title || it.file_name || '', split: job.options.chunk.split } })
+        .then(r => { $('#ckinfo').textContent = `${SPLIT_NAME[r.mode] || r.mode} · ${num(r.chunks.length)} ชิ้น`; $('#cks').innerHTML = chunkList(r.chunks, 40); }).catch(() => {});
+    };
     pv();
     $('#md').oninput = (e) => { it.markdown = e.target.value; dirty.add(it.id); clearTimeout(editor.t); editor.t = setTimeout(pv, 250); };
     $('#tabname').oninput = (e) => { it.tab_title = e.target.value; dirty.add(it.id); list(); };
@@ -565,6 +578,94 @@ views.schedules = async () => {
   };
 };
 
+// ---------- คลัง Knowledge: ดูเอกสารใน Dify, เปิด/ปิดใช้งาน, นำเข้า .md, ทดสอบค้นหา ----------
+views.knowledge = async () => {
+  app.onclick = null;
+  const filt = localStorage.getItem('kbFilter') ?? 'v2';
+  app.innerHTML = `<div class="row between"><div><h1>คลัง Knowledge</h1><p class="muted">1 ไฟล์ต้นทาง = 1 เอกสารใน Dify ชื่อเดิมจะอัปเดตทับ ไม่มีปุ่มลบ ใช้ปิดใช้งานแทน</p></div>
+      <label class="field" style="width:220px">แสดงเฉพาะชื่อที่มีคำว่า<input id="kf" type="text" value="${esc(filt)}"></label></div>
+    <div class="grid4" id="kbs"><p class="muted">กำลังโหลด…</p></div>
+    <div class="cols">
+      <section class="grow" style="display:flex;flex-direction:column;gap:14px;min-width:0">
+        <div class="table"><div class="row between" style="padding:14px 16px;border-bottom:1px solid var(--line)"><h2 id="kbt">เลือก Knowledge</h2>
+          <div class="row"><input id="kq" type="search" placeholder="ค้นหาชื่อเอกสาร" style="width:220px"><select id="kst" style="width:auto"><option value="">ทุกสถานะ</option><option value="ok">พร้อมใช้</option><option value="run">กำลังประมวลผล</option><option value="bad">ผิดพลาด</option><option value="off">ปิดใช้งาน</option></select><button class="btn sm" id="kre">รีเฟรช</button></div></div>
+          <table><thead><tr><th>ชื่อเอกสาร</th><th style="text-align:right">ชิ้น</th><th style="text-align:right">คำ</th><th>สถานะ</th><th>สร้างเมื่อ</th><th style="text-align:right"></th></tr></thead><tbody id="kd"></tbody></table>
+          <p class="small muted" id="kfoot" style="padding:10px 16px;border-top:1px solid var(--line)"></p></div>
+      </section>
+      <aside class="side" style="display:flex;flex-direction:column;gap:14px">
+        <section class="card"><h2>นำเข้าไฟล์ .md / .txt</h2><p class="small muted">ไฟล์ PDF หรือหน้าเว็บ ให้ใช้เมนู “งานใหม่” แล้วเลือกส่งเข้า Dify แบบ อย.</p>
+          <div class="drop" id="kdrop" tabindex="0" role="button">${ICON.upload}<b>ลากไฟล์มาวาง หรือกดเลือก</b><span class="small muted">ส่งทีละไฟล์ รอ Dify ทำเสร็จก่อนไฟล์ถัดไป</span></div>
+          <input type="file" id="kfile" multiple accept=".md,.txt,.markdown,text/plain,text/markdown" class="sr">
+          <label class="field">รูปแบบเอกสาร<select id="ksplit">${SPLIT_OPTS}</select></label>
+          <div id="kq2" style="display:flex;flex-direction:column;gap:8px"></div>
+          <button class="btn primary" id="ksend" disabled>ส่งเข้า Knowledge นี้</button></section>
+        <section class="card"><h2>ทดสอบค้นหา</h2><input id="hq" type="search" placeholder="พิมพ์คำถามแบบที่ประชาชนถาม"><button class="btn dark" id="hgo">ทดสอบ</button><ol id="hres" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px"></ol></section>
+      </aside>
+    </div>`;
+  let kbs = [], cur = null, docs = [], files = [];
+  const stKey = d => !d.enabled ? 'off' : d.status === 'completed' ? 'ok' : d.status === 'error' ? 'bad' : 'run';
+  const stChip = d => chip({ ok: ['พร้อมใช้', 'ok'], run: ['กำลังประมวลผล', 'run'], bad: ['ผิดพลาด', 'bad'], off: ['ปิดใช้งาน', ''] }, stKey(d));
+  const drawKbs = () => {
+    const f = $('#kf').value.trim(); const list = kbs.filter(k => !f || k.name.includes(f));
+    $('#kbs').innerHTML = list.map(k => `<button type="button" class="kb ${k.id === cur ? 'on' : ''}" data-kb="${esc(k.id)}"><span class="small muted">${esc(k.name.match(/^\[(.+?)\]/)?.[1] || 'Knowledge')}</span><b>${esc(k.name.replace(/^\[.+?\]\s*/, ''))}</b><span class="small muted">${num(k.documents)} เอกสาร</span></button>`).join('') || '<p class="muted">ไม่พบ Knowledge ที่ชื่อตรงตัวกรอง</p>';
+  };
+  const drawDocs = () => {
+    const q = $('#kq').value.trim().toLowerCase(), st = $('#kst').value;
+    const list = docs.filter(d => (!q || d.name.toLowerCase().includes(q)) && (!st || stKey(d) === st));
+    $('#kd').innerHTML = list.slice(0, 300).map(d => `<tr><td><div class="ellipsis" style="max-width:380px" title="${esc(d.name)}">${esc(d.name)}</div>${d.status === 'error' ? `<div class="small" style="color:var(--err)">${esc((d.error || '').slice(0, 140))}</div>` : ''}</td><td style="text-align:right">${num(d.segments)}</td><td style="text-align:right">${num(d.words)}</td><td>${stChip(d)}</td><td class="small muted">${d.createdAt ? fmtDate(d.createdAt * 1000) : ''}</td>
+      <td style="text-align:right"><button class="btn ghost sm" data-en="${esc(d.id)}" data-v="${!d.enabled}">${d.enabled ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">ไม่มีเอกสาร</td></tr>';
+    const c = {}; docs.forEach(d => { c[stKey(d)] = (c[stKey(d)] || 0) + 1; });
+    $('#kfoot').textContent = `ทั้งหมด ${num(docs.length)} · พร้อมใช้ ${num(c.ok || 0)} · กำลังประมวลผล ${num(c.run || 0)} · ผิดพลาด ${num(c.bad || 0)} · ปิดใช้งาน ${num(c.off || 0)}${list.length > 300 ? ' · แสดง 300 รายการแรก ใช้ช่องค้นหาเพื่อหาเอกสาร' : ''}`;
+  };
+  const loadDocs = async () => { if (!cur) return; $('#kd').innerHTML = '<tr><td colspan="6" class="muted">กำลังโหลด…</td></tr>'; try { docs = (await api(`/api/dify/datasets/${cur}/documents`)).data || []; drawDocs(); } catch (e) { $('#kd').innerHTML = `<tr><td colspan="6"><div class="alert err">${esc(e.message)}</div></td></tr>`; } };
+  const pickKb = (id) => { cur = id; $('#kbt').textContent = kbs.find(k => k.id === id)?.name || ''; drawKbs(); loadDocs(); $('#ksend').disabled = !files.length; };
+  const drawFiles = () => {
+    $('#kq2').innerHTML = files.map((f, i) => `<div class="row between small" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px"><span class="ellipsis" style="max-width:200px">${esc(f.name)}</span><span>${f.state ? chip({ 'ส่งแล้ว': ['ส่งแล้ว', 'ok'], 'กำลังส่ง': ['กำลังส่ง', 'run'], 'ผิดพลาด': ['ผิดพลาด', 'bad'] }, f.state) : `${SPLIT_NAME[f.mode] || ''} · ${num(f.n)} ชิ้น <button class="btn ghost sm" data-fv="${i}">ดู</button>`}</span></div>${f.err ? `<div class="small" style="color:var(--err)">${esc(f.err)}</div>` : ''}${f.open ? `<div class="chunks">${chunkList(f.chunks, 30)}</div>` : ''}`).join('');
+    $('#ksend').disabled = !files.some(f => !f.state) || !cur;
+  };
+  const addFiles = async (list) => {
+    for (const f of list) {
+      if (!/\.(md|txt|markdown)$/i.test(f.name)) { toast(`${f.name}: รับเฉพาะ .md และ .txt`); continue; }
+      const text = await f.text();
+      const r = await api('/api/dify/preview', { method: 'POST', body: { markdown: text, name: f.name, split: $('#ksplit').value } });
+      files = files.filter(x => x.name !== f.name); files.push({ name: f.name, text, mode: r.mode, n: r.chunks.length, chunks: r.chunks });
+    }
+    drawFiles();
+  };
+  try { kbs = (await api('/api/dify/datasets')).data || []; } catch (e) { $('#kbs').innerHTML = `<div class="alert err">${esc(e.message)} · ตั้งค่า Dify ในหน้าตั้งค่าก่อน</div>`; return; }
+  drawKbs(); const first = kbs.find(k => !filt || k.name.includes(filt)); if (first) pickKb(first.id);
+  $('#kf').oninput = () => { localStorage.setItem('kbFilter', $('#kf').value.trim()); drawKbs(); };
+  $('#kq').oninput = drawDocs; $('#kst').onchange = drawDocs; $('#kre').onclick = loadDocs;
+  const drop = $('#kdrop'); drop.onclick = () => $('#kfile').click(); drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#kfile').click(); } };
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addFiles([...e.dataTransfer.files]).catch(fail); };
+  $('#kfile').onchange = e => { const l = [...e.target.files]; e.target.value = ''; addFiles(l).catch(fail); };
+  $('#ksplit').onchange = async () => { const old = files.filter(f => !f.state); files = files.filter(f => f.state); await addFiles(old.map(f => new File([f.text], f.name))).catch(fail); };
+  $('#ksend').onclick = async () => {
+    const kb = kbs.find(k => k.id === cur); $('#ksend').disabled = true;
+    for (const f of files.filter(x => !x.state)) {
+      f.state = 'กำลังส่ง'; drawFiles();
+      try { const r = await api(`/api/dify/datasets/${cur}/import`, { method: 'POST', body: { name: f.name.replace(/\.(md|markdown)$/i, ''), markdown: f.text, split: $('#ksplit').value } }); f.state = 'ส่งแล้ว'; f.err = r.updated ? 'อัปเดตทับเอกสารเดิม' : ''; }
+      catch (e) { f.state = 'ผิดพลาด'; f.err = e.message; drawFiles(); if (/QueuePool|Dify 5|15 นาที/.test(e.message)) { toast('Dify รับงานไม่ไหว หยุดส่งไฟล์ที่เหลือ'); break; } }
+      drawFiles();
+    }
+    toast(`ส่งเข้า ${kb?.name || 'Knowledge'} แล้ว`); loadDocs();
+  };
+  $('#hgo').onclick = async () => {
+    if (!cur || !$('#hq').value.trim()) return;
+    $('#hres').innerHTML = '<li class="muted small">กำลังค้น…</li>';
+    try { const r = await api(`/api/dify/datasets/${cur}/retrieve`, { method: 'POST', body: { query: $('#hq').value } });
+      $('#hres').innerHTML = (r.data || []).map(x => `<li class="hit"><b class="score">${x.score.toFixed(2)}</b><div style="min-width:0"><b class="small">${esc(x.document)}</b><div class="small muted" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.content.slice(0, 360))}</div></div></li>`).join('') || '<li class="alert warn">ไม่พบชิ้นที่เกี่ยวข้อง</li>';
+    } catch (e) { $('#hres').innerHTML = `<li class="alert err">${esc(e.message)}</li>`; }
+  };
+  app.onclick = async (e) => {
+    const k = e.target.closest('[data-kb]'); if (k) return pickKb(k.dataset.kb);
+    const v = e.target.closest('[data-fv]'); if (v) { const f = files[+v.dataset.fv]; f.open = !f.open; return drawFiles(); }
+    const b = e.target.closest('[data-en]');
+    if (b) { try { await api(`/api/dify/datasets/${cur}/documents/enabled`, { method: 'POST', body: { ids: [b.dataset.en], enabled: b.dataset.v === 'true' } }); toast(b.dataset.v === 'true' ? 'เปิดใช้งานแล้ว' : 'ปิดใช้งานแล้ว'); loadDocs(); } catch (err) { fail(err); } }
+  };
+};
+
 views.settings = async () => {
   let s; try { s = await api('/api/settings'); } catch (e) { return fail(e); }
   app.onclick = null;
@@ -610,7 +711,7 @@ async function route() {
   if (!ME && name !== 'login') { location.hash = '#/login'; return; }
   $('#topbar').hidden = !ME;
   $$('.mainnav a').forEach(a => a.classList.toggle('on', a.dataset.nav === (name === 'pdf' || name === 'job' ? 'new' : name)));
-  if (ME?.guest && name === 'settings') { location.hash = '#/new'; return; }
+  if (ME?.guest && (name === 'settings' || name === 'knowledge')) { location.hash = '#/new'; return; }
   (views[name] || views.new)(arg);
   if (ME?.guest && !ME.ready && (name === 'new' || name === 'pdf')) {
     app.insertAdjacentHTML('afterbegin', '<div class="alert" role="status" style="margin-bottom:16px;background:#FFF4DE;color:#7A4B00">ตอนนี้แปลงและพรีวิว Markdown ได้แล้ว แต่ระบบยังไม่ได้เชื่อม Google Drive ของบริษัท จึงยังส่งเข้า Drive ไม่ได้</div>');
@@ -624,7 +725,7 @@ async function route() {
   if (ME) { $('#email').textContent = ME.guest ? 'ผู้ใช้ทั่วไป' : ME.email; $('#avatar').textContent = ME.guest ? '?' : (ME.name || ME.email)[0].toUpperCase(); }
   $('#logout').onclick = async () => { await api('/auth/logout', { method: 'POST' }); location.hash = FEAT.public ? '#/new' : '#/login'; location.reload(); };
   if (ME?.guest) {
-    $('[data-nav=settings]').hidden = true;
+    $('[data-nav=settings]').hidden = true; $('[data-nav=knowledge]').hidden = true;
     $('#logout').textContent = 'ผู้ดูแล';
     $('#logout').onclick = () => { location.hash = '#/login'; };
   }
