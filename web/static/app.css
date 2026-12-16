@@ -105,3 +105,8 @@ h1{color:var(--navy)}
 .chunk{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:10px 14px;background:#FAFCFF;font-size:13.5px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .hit{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #EDF1F7;list-style:none}
 .score{flex:none;min-width:52px;text-align:center;padding:2px 8px;border-radius:8px;background:var(--navy);color:#fff;font-size:13px;font-variant-numeric:tabular-nums}
+.divtabs{display:flex;gap:6px;overflow-x:auto;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.divtabs button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:14px;color:var(--ink2);cursor:pointer;display:flex;align-items:center;gap:8px}
+.divtabs button span{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--chip);color:var(--muted)}
+.divtabs button.on{background:var(--navy);color:#fff;font-weight:600}
+.divtabs button.on span{background:rgba(255,255,255,.18);color:#fff}

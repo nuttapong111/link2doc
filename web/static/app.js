@@ -584,6 +584,7 @@ views.knowledge = async () => {
   const filt = localStorage.getItem('kbFilter') ?? 'v2';
   app.innerHTML = `<div class="row between"><div><h1>คลัง Knowledge</h1><p class="muted">1 ไฟล์ต้นทาง = 1 เอกสารใน Dify ชื่อเดิมจะอัปเดตทับ ไม่มีปุ่มลบ ใช้ปิดใช้งานแทน</p></div>
       <label class="field" style="width:220px">แสดงเฉพาะชื่อที่มีคำว่า<input id="kf" type="text" value="${esc(filt)}"></label></div>
+    <div class="divtabs" id="kdiv" role="tablist" aria-label="กอง"></div>
     <div class="grid4" id="kbs"><p class="muted">กำลังโหลด…</p></div>
     <div class="cols">
       <section class="grow" style="display:flex;flex-direction:column;gap:14px;min-width:0">
@@ -602,12 +603,21 @@ views.knowledge = async () => {
         <section class="card"><h2>ทดสอบค้นหา</h2><input id="hq" type="search" placeholder="พิมพ์คำถามแบบที่ประชาชนถาม"><button class="btn dark" id="hgo">ทดสอบ</button><ol id="hres" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px"></ol></section>
       </aside>
     </div>`;
-  let kbs = [], cur = null, docs = [], files = [];
+  let kbs = [], cur = null, docs = [], files = [], div = localStorage.getItem('kbDiv') || '';
+  // กองมาจากคำในวงเล็บหน้าชื่อ เช่น "[ยา] ..." ถ้าเป็น "[FDA] เครื่องมือแพทย์ ..." ใช้คำถัดไป
+  const divOf = n => { const m = n.match(/^\[(.+?)\]\s*(\S+)?/); if (!m) return 'อื่น ๆ'; return /^fda$/i.test(m[1]) && m[2] ? m[2] : m[1]; };
+  const subOf = n => { const m = n.match(/^\[(.+?)\]\s*/); if (!m) return n; const r = n.slice(m[0].length); return /^fda$/i.test(m[1]) ? r.replace(/^\S+\s*/, '') || r : r; };
+  const inFilt = k => { const f = $('#kf').value.trim(); return !f || k.name.includes(f); };
   const stKey = d => !d.enabled ? 'off' : d.status === 'completed' ? 'ok' : d.status === 'error' ? 'bad' : 'run';
   const stChip = d => chip({ ok: ['พร้อมใช้', 'ok'], run: ['กำลังประมวลผล', 'run'], bad: ['ผิดพลาด', 'bad'], off: ['ปิดใช้งาน', ''] }, stKey(d));
   const drawKbs = () => {
-    const f = $('#kf').value.trim(); const list = kbs.filter(k => !f || k.name.includes(f));
-    $('#kbs').innerHTML = list.map(k => `<button type="button" class="kb ${k.id === cur ? 'on' : ''}" data-kb="${esc(k.id)}"><span class="small muted">${esc(k.name.match(/^\[(.+?)\]/)?.[1] || 'Knowledge')}</span><b>${esc(k.name.replace(/^\[.+?\]\s*/, ''))}</b><span class="small muted">${num(k.documents)} เอกสาร</span></button>`).join('') || '<p class="muted">ไม่พบ Knowledge ที่ชื่อตรงตัวกรอง</p>';
+    const base = kbs.filter(inFilt), cnt = {};
+    base.forEach(k => { const d = divOf(k.name); cnt[d] = (cnt[d] || 0) + 1; });
+    const divs = Object.keys(cnt).sort((a, b) => a.localeCompare(b, 'th'));
+    if (div && !cnt[div]) div = '';
+    $('#kdiv').innerHTML = [['', 'ทุกกอง', base.length], ...divs.map(d => [d, d, cnt[d]])].map(([v, t, n]) => `<button type="button" role="tab" aria-selected="${v === div}" class="${v === div ? 'on' : ''}" data-div="${esc(v)}">${esc(t)} <span>${num(n)}</span></button>`).join('');
+    const list = base.filter(k => !div || divOf(k.name) === div);
+    $('#kbs').innerHTML = list.map(k => `<button type="button" class="kb ${k.id === cur ? 'on' : ''}" data-kb="${esc(k.id)}"><span class="small muted">${esc(divOf(k.name))}</span><b>${esc(subOf(k.name))}</b><span class="small muted">${num(k.documents)} เอกสาร</span></button>`).join('') || '<p class="muted">ไม่พบ Knowledge ที่ชื่อตรงตัวกรอง</p>';
   };
   const drawDocs = () => {
     const q = $('#kq').value.trim().toLowerCase(), st = $('#kst').value;
@@ -633,7 +643,7 @@ views.knowledge = async () => {
     drawFiles();
   };
   try { kbs = (await api('/api/dify/datasets')).data || []; } catch (e) { $('#kbs').innerHTML = `<div class="alert err">${esc(e.message)} · ตั้งค่า Dify ในหน้าตั้งค่าก่อน</div>`; return; }
-  drawKbs(); const first = kbs.find(k => !filt || k.name.includes(filt)); if (first) pickKb(first.id);
+  drawKbs(); const first = kbs.find(k => inFilt(k) && (!div || divOf(k.name) === div)); if (first) pickKb(first.id);
   $('#kf').oninput = () => { localStorage.setItem('kbFilter', $('#kf').value.trim()); drawKbs(); };
   $('#kq').oninput = drawDocs; $('#kst').onchange = drawDocs; $('#kre').onclick = loadDocs;
   const drop = $('#kdrop'); drop.onclick = () => $('#kfile').click(); drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#kfile').click(); } };
@@ -659,6 +669,7 @@ views.knowledge = async () => {
     } catch (e) { $('#hres').innerHTML = `<li class="alert err">${esc(e.message)}</li>`; }
   };
   app.onclick = async (e) => {
+    const dv = e.target.closest('[data-div]'); if (dv) { div = dv.dataset.div; localStorage.setItem('kbDiv', div); drawKbs(); const f = kbs.find(k => inFilt(k) && (!div || divOf(k.name) === div)); if (f && f.id !== cur) pickKb(f.id); return; }
     const k = e.target.closest('[data-kb]'); if (k) return pickKb(k.dataset.kb);
     const v = e.target.closest('[data-fv]'); if (v) { const f = files[+v.dataset.fv]; f.open = !f.open; return drawFiles(); }
     const b = e.target.closest('[data-en]');
