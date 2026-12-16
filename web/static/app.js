@@ -590,7 +590,7 @@ views.knowledge = async () => {
       <section class="grow" style="display:flex;flex-direction:column;gap:14px;min-width:0">
         <div class="table"><div class="row between" style="padding:14px 16px;border-bottom:1px solid var(--line)"><h2 id="kbt">เลือก Knowledge</h2>
           <div class="row"><input id="kq" type="search" placeholder="ค้นหาชื่อเอกสาร" style="width:220px"><select id="kst" style="width:auto"><option value="">ทุกสถานะ</option><option value="ok">พร้อมใช้</option><option value="run">กำลังประมวลผล</option><option value="bad">ผิดพลาด</option><option value="off">ปิดใช้งาน</option></select><button class="btn sm" id="kre">รีเฟรช</button></div></div>
-          <table><thead><tr><th>ชื่อเอกสาร</th><th style="text-align:right;width:90px" title="จำนวนครั้งที่ถูกค้นเจอตอนแชตบอตตอบ">ถูกใช้ตอบ</th><th style="text-align:right;width:80px">คำ</th><th style="width:120px">สถานะ</th><th style="width:150px">สร้างเมื่อ</th><th style="width:110px"></th></tr></thead><tbody id="kd"></tbody></table>
+          <table><thead><tr><th>ชื่อเอกสาร</th><th style="text-align:right;width:90px" title="จำนวนครั้งที่ถูกค้นเจอตอนแชตบอตตอบ">ถูกใช้ตอบ</th><th style="text-align:right;width:80px">คำ</th><th style="width:120px">สถานะ</th><th style="width:150px">สร้างเมื่อ</th><th style="width:110px">ใช้งาน</th></tr></thead><tbody id="kd"></tbody></table>
           <p class="small muted" id="kfoot" style="padding:10px 16px;border-top:1px solid var(--line)"></p></div>
       </section>
       <aside class="side">
@@ -623,7 +623,7 @@ views.knowledge = async () => {
     const q = $('#kq').value.trim().toLowerCase(), st = $('#kst').value;
     const list = docs.filter(d => (!q || d.name.toLowerCase().includes(q)) && (!st || stKey(d) === st));
     $('#kd').innerHTML = list.slice(0, 300).map(d => `<tr><td><div class="ellipsis" style="max-width:min(380px,32vw)" title="${esc(d.name)}">${esc(d.name)}</div>${d.status === 'error' ? `<div class="small" style="color:var(--err)">${esc((d.error || '').slice(0, 140))}</div>` : ''}</td><td style="text-align:right">${num(d.hits)}</td><td style="text-align:right">${num(d.words)}</td><td>${stChip(d)}</td><td class="small muted" style="white-space:nowrap">${d.createdAt ? fmtDate(d.createdAt * 1000) : ''}</td>
-      <td style="text-align:right"><button class="btn ghost sm" data-en="${esc(d.id)}" data-v="${!d.enabled}">${d.enabled ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">ไม่มีเอกสาร</td></tr>';
+      <td><div class="row" style="gap:8px;flex-wrap:nowrap"><button type="button" class="switch" role="switch" aria-checked="${d.enabled}" aria-label="ใช้งาน ${esc(d.name)}" title="${d.enabled ? 'กดเพื่อปิดใช้งาน' : 'กดเพื่อเปิดใช้งาน'}" data-en="${esc(d.id)}" data-v="${!d.enabled}"><span></span></button><span class="small muted">${d.enabled ? 'เปิด' : 'ปิด'}</span></div></td></tr>`).join('') || '<tr><td colspan="6" class="muted">ไม่มีเอกสาร</td></tr>';
     const c = {}; docs.forEach(d => { c[stKey(d)] = (c[stKey(d)] || 0) + 1; });
     $('#kfoot').textContent = `ทั้งหมด ${num(docs.length)} · พร้อมใช้ ${num(c.ok || 0)} · กำลังประมวลผล ${num(c.run || 0)} · ผิดพลาด ${num(c.bad || 0)} · ปิดใช้งาน ${num(c.off || 0)}${list.length > 300 ? ' · แสดง 300 รายการแรก ใช้ช่องค้นหาเพื่อหาเอกสาร' : ''}`;
   };
@@ -673,7 +673,7 @@ views.knowledge = async () => {
     const k = e.target.closest('[data-kb]'); if (k) return pickKb(k.dataset.kb);
     const v = e.target.closest('[data-fv]'); if (v) { const f = files[+v.dataset.fv]; f.open = !f.open; return drawFiles(); }
     const b = e.target.closest('[data-en]');
-    if (b) { try { await api(`/api/dify/datasets/${cur}/documents/enabled`, { method: 'POST', body: { ids: [b.dataset.en], enabled: b.dataset.v === 'true' } }); toast(b.dataset.v === 'true' ? 'เปิดใช้งานแล้ว' : 'ปิดใช้งานแล้ว'); loadDocs(); } catch (err) { fail(err); } }
+    if (b) { b.disabled = true; b.setAttribute('aria-checked', b.dataset.v); try { await api(`/api/dify/datasets/${cur}/documents/enabled`, { method: 'POST', body: { ids: [b.dataset.en], enabled: b.dataset.v === 'true' } }); toast(b.dataset.v === 'true' ? 'เปิดใช้งานแล้ว' : 'ปิดใช้งานแล้ว'); loadDocs(); } catch (err) { b.disabled = false; b.setAttribute('aria-checked', String(b.dataset.v !== 'true')); fail(err); } }
   };
 };
 

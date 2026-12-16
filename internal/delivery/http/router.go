@@ -145,7 +145,8 @@ func NewRouter(cfg *config.Config, s Services, static fs.FS) *gin.Engine {
 		if p != "/" {
 			if f, err := static.Open(strings.TrimPrefix(p, "/")); err == nil {
 				f.Close()
-				c.Header("Cache-Control", "public, max-age=3600")
+				// no-cache: the browser re-checks on every load, so a deploy shows up without a hard refresh.
+				c.Header("Cache-Control", "no-cache")
 				c.FileFromFS(p, files)
 				return
 			}
