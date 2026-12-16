@@ -51,6 +51,8 @@ type ChunkOptions struct {
 	Separator string `json:"separator,omitempty"`
 	MaxTokens int    `json:"maxTokens,omitempty"`
 	Overlap   int    `json:"overlap,omitempty"`
+	// Split is the fdachunk mode when Mode is "fda": auto, general, list, seq or qa.
+	Split string `json:"split,omitempty"`
 }
 
 // ScheduleSpec is what the user picks in the "ดึงซ้ำอัตโนมัติ" box.

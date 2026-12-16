@@ -200,21 +200,47 @@ func (s *PublishService) PublishJob(ctx context.Context, jobID string) error {
 		if dataset == "" {
 			return fail(domain.NewError(400, "ยังไม่ได้เลือก Knowledge ของ Dify"))
 		}
-		for _, it := range items {
+		fda := job.Options.Chunk != nil && job.Options.Chunk.Mode == "fda"
+		// FDA mode: a document with the same name is updated in place instead of duplicated.
+		existing := map[string]string{}
+		if fda {
+			if docs, e := d.client.ListDocuments(ctx, dataset); e == nil {
+				for _, x := range docs {
+					existing[docKey(x.Name)] = x.ID
+				}
+			}
+		}
+		for i, it := range items {
 			name := cut(it.DisplayTitle(), 200)
+			if fda && !strings.HasSuffix(strings.ToLower(name), ".txt") {
+				name = cut(name, 196) + ".txt"
+			}
+			target := domain.Str(it.DifyDocumentID)
+			if target == "" && fda {
+				target = existing[docKey(name)]
+			}
 			var docID string
 			var e error
-			if it.DifyDocumentID != nil {
-				docID, e = d.client.UpdateByText(ctx, dataset, *it.DifyDocumentID, name, domain.Str(it.Markdown), job.Options.Chunk)
+			if target != "" {
+				docID, e = d.client.UpdateByText(ctx, dataset, target, name, domain.Str(it.Markdown), job.Options.Chunk)
 			} else {
 				docID, e = d.client.CreateByText(ctx, dataset, name, domain.Str(it.Markdown), d.conn.IndexingTechnique, job.Options.Chunk)
+			}
+			if e == nil && fda {
+				// One document at a time: wait for Dify to finish indexing before sending the next,
+				// so a large batch cannot exhaust Dify's database pool and take the chatbot down.
+				e = waitIndexed(ctx, d.client, dataset, docID)
 			}
 			if e != nil {
 				errs = append(errs, e.Error())
 				_ = s.Items.Update(ctx, it.ID, map[string]any{"error": "ส่งเข้า Dify ไม่สำเร็จ: " + e.Error()})
+				if overloaded(e) {
+					errs = append(errs, fmt.Sprintf("Dify รับงานไม่ไหว หยุดส่ง %d รายการที่เหลือ ลองส่งใหม่ภายหลัง", len(items)-i-1))
+					break
+				}
 				continue
 			}
-			_ = s.Items.Update(ctx, it.ID, map[string]any{"dify_document_id": docID, "status": domain.ItemWritten})
+			_ = s.Items.Update(ctx, it.ID, map[string]any{"dify_document_id": docID, "status": domain.ItemWritten, "error": nil})
 		}
 		if err := s.Jobs.MergeOptions(ctx, jobID, map[string]any{"difyDatasetId": dataset}); err != nil {
 			return err
@@ -249,4 +275,42 @@ func (s *PublishService) PublishJob(ctx context.Context, jobID string) error {
 		msg = strings.Join(all, "\n")
 	}
 	return s.Jobs.Update(ctx, jobID, map[string]any{"status": status, "finished_at": time.Now(), "error": msg})
+}
+
+// docKey matches Dify document names regardless of a trailing .txt/.md and case.
+func docKey(name string) string {
+	n := strings.ToLower(strings.TrimSpace(name))
+	for _, ext := range []string{".txt", ".md", ".markdown"} {
+		n = strings.TrimSuffix(n, ext)
+	}
+	return n
+}
+
+var errIndexTimeout = errors.New("Dify ยังประมวลผลไม่เสร็จใน 15 นาที (เอกสารยังอยู่ในคิวของ Dify)")
+
+func waitIndexed(ctx context.Context, c domain.DifyClient, dataset, docID string) error {
+	deadline := time.Now().Add(15 * time.Minute)
+	for time.Now().Before(deadline) {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(5 * time.Second):
+		}
+		st, msg, err := c.DocumentStatus(ctx, dataset, docID)
+		if err != nil {
+			continue
+		}
+		switch st {
+		case "completed":
+			return nil
+		case "error":
+			return errors.New("Dify ประมวลผลไม่สำเร็จ: " + msg)
+		}
+	}
+	return errIndexTimeout
+}
+
+func overloaded(err error) bool {
+	m := err.Error()
+	return strings.Contains(m, "QueuePool") || strings.Contains(m, "Dify 5") || errors.Is(err, errIndexTimeout)
 }
