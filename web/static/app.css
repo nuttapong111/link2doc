@@ -110,3 +110,7 @@ h1{color:var(--navy)}
 .divtabs button span{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--chip);color:var(--muted)}
 .divtabs button.on{background:var(--navy);color:#fff;font-weight:600}
 .divtabs button.on span{background:rgba(255,255,255,.18);color:#fff}
+.kbcols>.grow{flex-basis:100%}
+.kbcols>.side{flex-basis:100%;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.kbcols>.side>.card{flex:1 1 380px}
+.table th{white-space:nowrap}
