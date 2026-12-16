@@ -586,14 +586,14 @@ views.knowledge = async () => {
       <label class="field" style="width:220px">แสดงเฉพาะชื่อที่มีคำว่า<input id="kf" type="text" value="${esc(filt)}"></label></div>
     <div class="divtabs" id="kdiv" role="tablist" aria-label="กอง"></div>
     <div class="grid4" id="kbs"><p class="muted">กำลังโหลด…</p></div>
-    <div class="cols">
+    <div class="cols kbcols">
       <section class="grow" style="display:flex;flex-direction:column;gap:14px;min-width:0">
         <div class="table"><div class="row between" style="padding:14px 16px;border-bottom:1px solid var(--line)"><h2 id="kbt">เลือก Knowledge</h2>
           <div class="row"><input id="kq" type="search" placeholder="ค้นหาชื่อเอกสาร" style="width:220px"><select id="kst" style="width:auto"><option value="">ทุกสถานะ</option><option value="ok">พร้อมใช้</option><option value="run">กำลังประมวลผล</option><option value="bad">ผิดพลาด</option><option value="off">ปิดใช้งาน</option></select><button class="btn sm" id="kre">รีเฟรช</button></div></div>
-          <table><thead><tr><th>ชื่อเอกสาร</th><th style="text-align:right">ชิ้น</th><th style="text-align:right">คำ</th><th>สถานะ</th><th>สร้างเมื่อ</th><th style="text-align:right"></th></tr></thead><tbody id="kd"></tbody></table>
+          <table><thead><tr><th>ชื่อเอกสาร</th><th style="text-align:right;width:90px" title="จำนวนครั้งที่ถูกค้นเจอตอนแชตบอตตอบ">ถูกใช้ตอบ</th><th style="text-align:right;width:80px">คำ</th><th style="width:120px">สถานะ</th><th style="width:150px">สร้างเมื่อ</th><th style="width:110px"></th></tr></thead><tbody id="kd"></tbody></table>
           <p class="small muted" id="kfoot" style="padding:10px 16px;border-top:1px solid var(--line)"></p></div>
       </section>
-      <aside class="side" style="display:flex;flex-direction:column;gap:14px">
+      <aside class="side">
         <section class="card"><h2>นำเข้าไฟล์ .md / .txt</h2><p class="small muted">ไฟล์ PDF หรือหน้าเว็บ ให้ใช้เมนู “งานใหม่” แล้วเลือกส่งเข้า Dify แบบ อย.</p>
           <div class="drop" id="kdrop" tabindex="0" role="button">${ICON.upload}<b>ลากไฟล์มาวาง หรือกดเลือก</b><span class="small muted">ส่งทีละไฟล์ รอ Dify ทำเสร็จก่อนไฟล์ถัดไป</span></div>
           <input type="file" id="kfile" multiple accept=".md,.txt,.markdown,text/plain,text/markdown" class="sr">
@@ -622,7 +622,7 @@ views.knowledge = async () => {
   const drawDocs = () => {
     const q = $('#kq').value.trim().toLowerCase(), st = $('#kst').value;
     const list = docs.filter(d => (!q || d.name.toLowerCase().includes(q)) && (!st || stKey(d) === st));
-    $('#kd').innerHTML = list.slice(0, 300).map(d => `<tr><td><div class="ellipsis" style="max-width:380px" title="${esc(d.name)}">${esc(d.name)}</div>${d.status === 'error' ? `<div class="small" style="color:var(--err)">${esc((d.error || '').slice(0, 140))}</div>` : ''}</td><td style="text-align:right">${num(d.segments)}</td><td style="text-align:right">${num(d.words)}</td><td>${stChip(d)}</td><td class="small muted">${d.createdAt ? fmtDate(d.createdAt * 1000) : ''}</td>
+    $('#kd').innerHTML = list.slice(0, 300).map(d => `<tr><td><div class="ellipsis" style="max-width:min(380px,32vw)" title="${esc(d.name)}">${esc(d.name)}</div>${d.status === 'error' ? `<div class="small" style="color:var(--err)">${esc((d.error || '').slice(0, 140))}</div>` : ''}</td><td style="text-align:right">${num(d.hits)}</td><td style="text-align:right">${num(d.words)}</td><td>${stChip(d)}</td><td class="small muted" style="white-space:nowrap">${d.createdAt ? fmtDate(d.createdAt * 1000) : ''}</td>
       <td style="text-align:right"><button class="btn ghost sm" data-en="${esc(d.id)}" data-v="${!d.enabled}">${d.enabled ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">ไม่มีเอกสาร</td></tr>';
     const c = {}; docs.forEach(d => { c[stKey(d)] = (c[stKey(d)] || 0) + 1; });
     $('#kfoot').textContent = `ทั้งหมด ${num(docs.length)} · พร้อมใช้ ${num(c.ok || 0)} · กำลังประมวลผล ${num(c.run || 0)} · ผิดพลาด ${num(c.bad || 0)} · ปิดใช้งาน ${num(c.off || 0)}${list.length > 300 ? ' · แสดง 300 รายการแรก ใช้ช่องค้นหาเพื่อหาเอกสาร' : ''}`;

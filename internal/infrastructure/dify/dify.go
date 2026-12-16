@@ -197,12 +197,13 @@ type docRow struct {
 	Error          string `json:"error"`
 	WordCount      int    `json:"word_count"`
 	SegmentCount   int    `json:"segment_count"`
+	HitCount       int    `json:"hit_count"`
 	CreatedAt      int64  `json:"created_at"`
 }
 
 func (d docRow) toDomain() domain.DifyDocument {
 	return domain.DifyDocument{ID: d.ID, Name: d.Name, Enabled: d.Enabled && !d.Archived, Status: d.IndexingStatus,
-		Error: d.Error, Words: d.WordCount, Segments: d.SegmentCount, CreatedAt: d.CreatedAt}
+		Error: d.Error, Words: d.WordCount, Segments: d.SegmentCount, Hits: d.HitCount, CreatedAt: d.CreatedAt}
 }
 
 func (c *Client) ListDocuments(ctx context.Context, datasetID string) ([]domain.DifyDocument, error) {

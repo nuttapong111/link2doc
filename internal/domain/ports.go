@@ -269,6 +269,7 @@ type DifyDocument struct {
 	Error     string `json:"error,omitempty"`
 	Words     int    `json:"words"`
 	Segments  int    `json:"segments"`
+	Hits      int    `json:"hits"`
 	CreatedAt int64  `json:"createdAt"`
 }
 
